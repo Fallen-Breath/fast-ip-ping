@@ -51,6 +51,7 @@ dependencies {
 	}
 	def autoImplementation = { Object... args -> processDependency(unobfuscated ? implementation(*args) : modImplementation(*args)) }
 	def autoRuntimeOnly = { Object... args -> processDependency(unobfuscated ? runtimeOnly(*args) : modRuntimeOnly(*args)) }
+	def autoLocalRuntime = { Object... args -> processDependency(unobfuscated ? localRuntime(*args) : modLocalRuntime(*args)) }
 	def autoCompileOnly = { Object... args -> processDependency(unobfuscated ? compileOnly(*args) : modCompileOnly(*args)) }
 
 	// loom
@@ -95,6 +96,11 @@ if (mcVersion >= 260000) {
 	JAVA_COMPATIBILITY = JavaVersion.VERSION_1_8
 }
 JavaVersion MIXIN_COMPATIBILITY_LEVEL = JAVA_COMPATIBILITY
+
+// Forge 1.20.6 bundles Mixin 0.8.5, which does not recognize JAVA_21
+if (mod_brand == 'forge' && mcVersion == 12006) {
+	MIXIN_COMPATIBILITY_LEVEL = JavaVersion.VERSION_17
+}
 
 // FIXME: forge (at least 26.1.2-64.0.1) for mc26.1 does not recognize mixin compatibility level JAVA_25 yet
 if (MIXIN_COMPATIBILITY_LEVEL >= JavaVersion.VERSION_25) {
@@ -194,8 +200,11 @@ processResources {
 		def forgeLikeModProperties = modProperties + [
 				"minecraft_dependency": project.forge_minecraft_dependency,
 		]
-		inputs.properties(fabricModProperties)
-		inputs.properties(forgeLikeModProperties)
+		inputs.properties(modProperties)
+		inputs.properties([
+				fabricModProperties   : fabricModProperties,
+				forgeLikeModProperties: forgeLikeModProperties,
+		])
 
 		all_files.forEach { path, brand ->
 			filesMatching(path) {
